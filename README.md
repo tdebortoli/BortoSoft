@@ -2,6 +2,8 @@
 
 **Simple Android Apps to make everyday life easier.**
 
+🌐 Website: [deborto.li](https://deborto.li)
+
 BortoSoft is a small collection of Android apps built to solve real, everyday problems — no clutter, no complicated setup. Just open the app and it works.
 
 | App | What it does |
@@ -90,7 +92,7 @@ Fly Scanner shows you the **airliners** and **satellites** that are passing over
 
 ## 📬 Contact
 
-Made by **Thierry De Bortoli**.
+Made by **Thierry De Bortoli** — [deborto.li](https://deborto.li).
 Questions or ideas? Feel free to open an [issue](https://github.com/tdebortoli/BortoSoft/issues).
 
 ## 📄 License
