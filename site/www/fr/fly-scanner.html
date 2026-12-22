@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr" data-lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Fly Scanner affiche en direct les avions et les satellites qui passent dans un rayon de 30 km, sur une affiche rétro « Le ciel au-dessus de votre ville ».">
+<title>Fly Scanner · BortoSoft</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/assets/bortosoft-logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@500&display=swap">
+<style>
+/* VOICE la page BortoSoft de Fly Scanner, sombre et nette, rejointe par l'énergie de la page de présentation
+   IDEA un panneau d'aéroport à palettes qui annonce les vols qui passent au-dessus de chez vous
+   PICTURE le tableau de l'app en grand, qui fait défiler plusieurs vols avec des palettes qui tournent, puis un radar de 30 km animé
+   COLOUR noir #000 du site, cartes #1c1c1e, blanc, écran crème #fbfaf7, rouge signal #e5243b, bleu de l'icône #2f62d6 ; tuiles d'icônes colorées du site
+   TYPE Inter 800 pour les titres comme le site, Inter pour le texte, Roboto Mono pour les palettes
+   LAYOUT barre avec logo et langues, hero texte + tableau animé, 4 chiffres, radar, cartes avions, satellites, étapes avec captures, sources, appel final */
+:root{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#242427;--ink:#f5f5f7;--mut:#a1a1a6;--line:#333336;--red:#e5243b;--blue:#2f62d6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%;height:auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.025em;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,5.4vw,72px)}
+h2{font-size:clamp(32px,3.8vw,52px)}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+p{margin:0}
+nav{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.82);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+nav .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none;margin-right:auto}
+.logo img{width:34px;height:34px;border-radius:9px}
+.logo small{color:var(--mut);font-weight:500;font-size:14px}
+nav a.l{color:var(--mut);text-decoration:none;font-size:15px;padding:10px 0}
+nav a.l:hover{color:var(--ink)}
+.lang{display:flex;background:var(--card);border-radius:999px;padding:3px}
+.lang button{font:600 13px Inter,sans-serif;min-width:44px;min-height:38px;border:0;border-radius:999px;background:transparent;color:var(--mut);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:#000}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--mut);font-size:15px}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(229,36,59,.18);animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.3}}
+.hero{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:40px 56px;align-items:center}
+.app{display:flex;align-items:center;gap:18px;margin:26px 0 22px}
+.app img{width:clamp(64px,7vw,92px);border-radius:22%}
+.app b{display:block;font-size:clamp(22px,2.2vw,28px);font-weight:700}
+.app span{color:var(--mut);font-size:16px}
+.lead{color:var(--mut);font-size:clamp(17px,1.5vw,20px);margin-top:20px;max-width:56ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;font-weight:600;font-size:17px;text-decoration:none;border:1px solid var(--line);color:var(--ink)}
+.btn.w{background:var(--ink);color:#000;border-color:var(--ink)}
+.btn.soon{border-style:dashed;cursor:default;color:var(--mut)}
+/* tableau animé */
+.tvw{position:relative}
+.tvw::before{content:"";position:absolute;inset:8% -4% -6%;background:radial-gradient(closest-side,rgba(47,98,214,.35),transparent);filter:blur(20px);z-index:0}
+.tv{position:relative;z-index:1;background:#151515;padding:clamp(8px,1.2vw,14px) clamp(8px,1.2vw,14px) 0;border-radius:22px;box-shadow:0 40px 80px -30px rgba(0,0,0,.9),0 0 0 1px #2a2a2a}
+.scr{background:#fbfaf7;color:#1c1c1c;border-radius:12px;padding:5cqi 5.5cqi 4.4cqi;container-type:inline-size;overflow:hidden}
+.scr{padding:clamp(14px,3vw,30px) clamp(16px,3.2vw,34px) clamp(14px,2.6vw,26px)}
+.sh{display:flex;justify-content:space-between;gap:12px;font-size:max(12px,2.3cqi);color:#55524c}
+.sh i{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--red);margin-right:.45em;vertical-align:.08em;animation:bl 1.6s infinite}
+.route{display:flex;align-items:center;gap:3cqi;margin-top:3cqi}
+.route b{font-size:7cqi;font-weight:600;line-height:1}
+.fl{display:inline-flex;gap:.07em;font-family:"Roboto Mono",ui-monospace,monospace;font-weight:500;font-size:11.5cqi;line-height:1}
+.fl i{position:relative;display:grid;place-items:center;width:.86em;height:1.2em;background:#161616;color:#fff;border-radius:.08em;font-style:normal;overflow:hidden}
+.fl i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.14)}
+.fl i.f{animation:fp .11s linear}
+@keyframes fp{0%{transform:scaleY(1)}50%{transform:scaleY(.15)}100%{transform:scaleY(1)}}
+.fl.sm{font-size:max(15px,3.6cqi)}
+.stage{position:relative;height:30cqi;margin-top:2cqi}
+.stage img{position:absolute;left:8%;top:0;width:84%;transition:transform .9s cubic-bezier(.5,0,.3,1),opacity .9s}
+.stage img.out{transform:translateX(-70%);opacity:0}
+.stage img.pre{transform:translateX(70%);opacity:0;transition:none}
+.horizon{height:1px;background:rgba(0,0,0,.09)}
+.meta{font-size:max(12px,2.3cqi);color:#55524c;margin-top:2.2cqi;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:flex;align-items:center;flex-wrap:wrap;gap:1.6cqi 3.4cqi;margin-top:1.6cqi;font-size:max(12px,2.3cqi);color:#55524c}
+.stats>span{display:inline-flex;align-items:center;gap:1cqi}
+.stats svg{margin-left:auto;width:max(34px,7cqi);height:auto}
+.stats svg path.nd{transition:transform .8s}
+.tvf{text-align:center;color:#6b6b6b;font:500 11px "Roboto Mono",monospace;letter-spacing:.9em;padding:9px 0 11px}
+.dots{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.dots button{width:44px;height:28px;border:0;background:transparent;cursor:pointer;padding:0;display:grid;place-items:center}
+.dots button::before{content:"";width:28px;height:4px;border-radius:2px;background:#3a3a3d}
+.dots button[aria-current=true]::before{background:var(--ink)}
+.capt{text-align:center;color:var(--mut);font-size:14px;margin-top:6px}
+/* cartes */
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:clamp(40px,6vw,72px)}
+.card{background:var(--card);border:1px solid #2a2a2d;border-radius:28px}
+.facts .card{padding:26px 28px}
+.facts b{display:block;font-size:clamp(30px,3.2vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.facts span{color:var(--mut);font-size:16px}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 56px;align-items:end;margin-bottom:36px}
+.sec-head p{color:var(--mut);font-size:18px}
+.radar{padding:0;overflow:hidden}
+.fig{position:relative;height:clamp(340px,40vw,500px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 13px Inter,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+svg text.cs{font:500 12px "Roboto Mono",monospace}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;padding:14px 28px 18px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.key span::before{content:"";display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:8px;background:currentColor}
+.k1{color:var(--ink)}.k2{color:var(--red)}.k3{color:#8fb0ff}.key .k4{margin-left:auto;color:var(--mut)}.key .k4::before{display:none}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.feat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px}
+.tile{width:68px;height:68px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));position:relative;overflow:hidden}
+.tile::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 8px,transparent 8px 16px)}
+.tile svg{width:32px;height:32px;position:relative;z-index:1}
+.feat p{color:var(--mut);margin-top:4px;font-size:16px}
+.ok{width:54px;height:54px;border-radius:50%;background:#f2f2f4;display:grid;place-items:center}
+.ok svg{width:20px;height:20px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.step{padding:30px 28px 0;display:flex;flex-direction:column;overflow:hidden}
+.step .n{width:62px;height:62px;border-radius:50%;background:#f2f2f4;color:#000;display:grid;place-items:center;font-weight:700;font-size:24px;margin-bottom:22px}
+.step p{color:var(--mut);margin-top:10px;font-size:16px}
+.shot{margin-top:28px;background:#eeeae0;border-radius:24px 24px 0 0;padding:16px 16px 0;height:340px;overflow:hidden}
+.shot img{border-radius:12px 12px 0 0}
+.shot.mini{background:#141416;display:grid;place-items:center;padding:0}
+.shot.mini svg{width:82%;height:auto}
+.tblw{padding:10px 28px 8px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:16px 14px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:14px}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;white-space:nowrap}
+.end{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px 36px;align-items:center;padding:clamp(26px,4vw,44px)}
+.end img{width:96px;border-radius:22%}
+.end p{color:var(--mut);margin-top:10px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media(max-width:1000px){nav a.l{display:none}.feats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.hero,.sec-head{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:minmax(0,1fr)}.end{grid-template-columns:minmax(0,1fr)}.shot{height:300px}}
+@media(max-width:600px){.feat{grid-template-columns:auto minmax(0,1fr);padding:18px}.ok{display:none}.tile{width:56px;height:56px}.facts .card{padding:20px}.facts b{font-size:26px}.fig{height:360px}.logo small{display:none}.key .k4{margin-left:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pill i,.sh i{animation:none}.stage img{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="in">
+  <a class="logo" href="index.html"><img src="../assets/fs-mix-icon.png" alt="" width="34" height="34">Fly Scanner <small>· BortoSoft</small></a>
+  <a class="l" href="#radar" data-t="n1"></a>
+  <a class="l" href="#avions" data-t="n2"></a>
+  <a class="l" href="#satellites" data-t="n3"></a>
+  <a class="l" href="#etapes" data-t="n4"></a>
+  <div class="lang" role="group" aria-label="Langue / Sprache / Language">
+    <button type="button" data-l="fr" lang="fr">FR</button><button type="button" data-l="de" lang="de">DE</button><button type="button" data-l="en" lang="en">EN</button>
+  </div>
+</div></nav>
+
+<header class="band" id="top"><div class="in">
+  <div class="hero">
+    <div>
+      <span class="pill"><i></i><span data-t="pill"></span></span>
+      <div class="app"><img src="../assets/fs-mix-icon.png" alt="Fly Scanner" width="128" height="128"><div><b>Fly Scanner</b><span data-t="appSub"></span></div></div>
+      <h1 data-t="h1"></h1>
+      <p class="lead" data-t="lead"></p>
+      <div class="cta"><a class="btn w" href="#radar" data-t="cta1"></a><a class="btn" href="https://github.com/tdebortoli/BortoSoft" data-t="cta2"></a></div>
+    </div>
+    <div class="tvw">
+      <div class="tv" id="tv" role="img">
+        <div class="scr">
+          <div class="sh"><span id="bTitle"></span><span><i></i>Live <span id="bTime">16:33</span></span></div>
+          <div class="route"><span class="fl" id="fFrom"></span><b>→</b><span class="fl" id="fTo"></span></div>
+          <div class="stage" id="stage"><img src="../assets/fs-mix-plane1.webp" alt="" width="957" height="288"></div>
+          <div class="horizon"></div>
+          <div class="meta" id="bMeta"></div>
+          <div class="stats">
+            <span><span class="fl sm" id="fAlt"></span><em id="bPhase" style="font-style:normal"></em></span>
+            <span><span class="fl sm" id="fSpd"></span></span>
+            <span><span class="fl sm" id="fDist"></span><em id="bAway" style="font-style:normal"></em></span>
+            <svg viewBox="0 0 40 48" aria-hidden="true"><text x="20" y="8" text-anchor="middle" font-size="8" font-weight="700" fill="#1c1c1c" style="stroke:none">N</text><g transform="translate(20 28)"><circle r="17" fill="none" stroke="#1c1c1c" stroke-width="1.6"/><path d="M0-17v3M17 0h-3M0 17v-3M-17 0h3" stroke="#1c1c1c" stroke-width="1.1"/><path class="nd" id="needle" d="M0-12 L5.1 2 L0-.7 L-5.1 2 Z" fill="#1e3a8a"/><circle r="2" fill="#1c1c1c"/></g></svg>
+          </div>
+        </div>
+        <div class="tvf">FLY SCANNER</div>
+      </div>
+      <div class="dots" id="dots"></div>
+      <p class="capt" data-t="capt"></p>
+    </div>
+  </div>
+  <div class="facts" id="facts"></div>
+</div></header>
+
+<section class="band" id="radar" style="padding-top:0"><div class="in">
+  <div class="sec-head"><h2 data-t="rh"></h2><p data-t="rp"></p></div>
+  <div class="card radar">
+    <div class="fig"><svg id="cv" role="img"></svg></div>
+    <div class="key"><span class="k1" data-t="k1"></span><span class="k2" data-t="k2"></span><span class="k3" data-t="k3"></span><span class="k4" data-t="k4"></span></div>
+  </div>
+</div></section>
+
+<section class="band" id="avions" style="padding-top:0"><div class="in">
+  <div class="sec-head"><h2 data-t="ah"></h2><p data-t="ap"></p></div>
+  <div class="feats" id="planeFeats"></div>
+</div></section>
+
+<section class="band" id="satellites" style="padding-top:0"><div class="in">
+  <div class="sec-head"><h2 data-t="sh"></h2><p data-t="sp"></p></div>
+  <div class="feats" id="satFeats"></div>
+</div></section>
+
+<section class="band" id="etapes" style="padding-top:0"><div class="in">
+  <div class="sec-head"><h2 data-t="eh"></h2><p data-t="ep"></p></div>
+  <div class="steps">
+    <div class="card step"><span class="n">1</span><h3 data-t="s1h"></h3><p data-t="s1p"></p><div class="shot"><img id="shot1" src="../assets/fs-mix-fr-1-climb.webp" width="540" height="1080" alt=""></div></div>
+    <div class="card step"><span class="n">2</span><h3 data-t="s2h"></h3><p data-t="s2p"></p><div class="shot mini"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="#f5f5f7" stroke-width="2.5"/><circle cx="100" cy="100" r="58" fill="none" stroke="#333336"/><circle cx="100" cy="100" r="29" fill="none" stroke="#333336"/><path d="M8 150 Q100 90 196 40" fill="none" stroke="#8fb0ff" stroke-width="2" stroke-dasharray="6 5"/><circle cx="100" cy="100" r="5" fill="#e5243b"/><g fill="#e5243b" transform="translate(126 82) rotate(50) scale(1.3)"><path d="M0-11l2.4 6.5 9 4.5v3l-9-2 .6 6 3 2.4V12L0 10.6-6 12V9.4l3-2.4.6-6-9 2v-3l9-4.5z"/></g><g fill="#f5f5f7" transform="translate(62 140) rotate(-30)"><path d="M0-11l2.4 6.5 9 4.5v3l-9-2 .6 6 3 2.4V12L0 10.6-6 12V9.4l3-2.4.6-6-9 2v-3l9-4.5z"/></g><g fill="#f5f5f7" transform="translate(150 140) rotate(200)"><path d="M0-11l2.4 6.5 9 4.5v3l-9-2 .6 6 3 2.4V12L0 10.6-6 12V9.4l3-2.4.6-6-9 2v-3l9-4.5z"/></g></svg></div></div>
+    <div class="card step"><span class="n">3</span><h3 data-t="s3h"></h3><p data-t="s3p"></p><div class="shot"><img id="shot2" src="../assets/fs-mix-fr-2-cruise.webp" width="540" height="1080" alt=""></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="sources" style="padding-top:0"><div class="in">
+  <div class="sec-head"><h2 data-t="dh"></h2><p data-t="dp"></p></div>
+  <div class="card tblw"><table><thead><tr><th>Source</th><th data-t="role"></th></tr></thead><tbody id="src"></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in">
+  <div class="card end"><img src="../assets/fs-mix-icon.png" alt="" width="128" height="128"><div><h2 data-t="xh"></h2><p data-t="xp"></p></div><div class="cta" style="margin:0"><span class="btn soon" aria-disabled="true" data-t="soon"></span><a class="btn w" href="#top" data-t="back"></a></div></div>
+</div></section>
+
+<footer class="band" style="padding-block:24px"><div class="in"><span data-t="f1"></span><span data-t="f2"></span></div></footer>
+
+<script>
+{
+const S=' ';
+const T={
+fr:{n1:"En direct",n2:"Avions",n3:"Satellites",n4:"Comment ça marche",
+ pill:"Une app BortoSoft, sans clé d'API ni compte",appSub:"Android 8.0 et plus · EN, ES, FR",
+ h1:"Qu'est-ce qui vole au-dessus de chez vous"+S+"?",
+ lead:"Fly Scanner affiche en direct les avions et les satellites qui passent dans un rayon de 30"+S+"km, sur un tableau à palettes façon aéroport qui se met à jour tout seul.",
+ cta1:"Découvrir l'app",cta2:"Voir le dépôt",capt:"Écran de l'app, avec des vols d'exemple.",
+ sky:"Le ciel au-dessus de ",away:"de vous",phase:["en montée","en palier","en descente"],
+ facts:[["30"+S+"km","rayon autour de votre position"],["10"+S+"s","entre deux rafraîchissements"],["Avions + satellites","dont l'ISS et Starlink"],["0 clé d'API","sources de données gratuites"]],
+ rh:"Le plus proche passe à l'affiche.",rp:"Les avions traversent le cercle de 30"+S+"km autour de vous. Dès qu'un autre devient le plus proche, le tableau bascule sur lui.",
+ k1:"Avions dans le rayon",k2:"Le plus proche, à l'affiche",k3:"Trace d'un satellite",k4:"Illustration avec des vols fictifs.",you:"Vous",onPoster:"À L'AFFICHE",
+ radarAria:"Radar de 30 km : des avions traversent le cercle, le plus proche est mis en avant, la station spatiale passe en pointillés",
+ ah:"L'avion le plus proche, en affiche.",ap:"Le tableau passe tout seul à l'avion le plus proche à chaque rafraîchissement. Un avion choisi dans la liste reste affiché 2 minutes.",
+ pf:[["Vol, type et trajet","Compagnie, numéro de vol, type d'avion et trajet départ vers arrivée, en grandes palettes."],["Altitude, vitesse et phase","Montée, descente ou palier, avec le cap sur une boussole et l'immatriculation."],["Tous les avions à moins de 30"+S+"km","Listés sous le tableau : touchez-en un pour le mettre en avant."],["Fiche détaillée","Compagnie, aéroports de départ et d'arrivée, et la photo de l'appareil quand elle existe."],["Suivi du vol en un geste","Le petit avion ouvre le suivi du vol sur adsb.lol."],["Fait pour rester allumé","L'écran ne s'éteint pas tant que l'app est ouverte. En paysage, tableau et liste tiennent sur un écran."]],
+ sh:"Les satellites aussi, calculés sur le téléphone.",sp:"Les orbites des satellites actifs sont téléchargées puis calculées sur l'appareil avec le modèle SGP4. Elles restent en cache 6 heures.",
+ sf:[["Au-dessus de vous maintenant","Les satellites dont la projection au sol passe à moins de 30"+S+"km, avec leur trace sur la carte."],["Prochains passages","Ceux qui vont passer dans les 30 prochaines minutes."],["Carte OpenStreetMap","Le cercle de 30"+S+"km, les avions et les satellites sur une même carte."],["Votre position ou une autre","GPS du téléphone, ou touchez la carte pour choisir un lieu. Il est gardé pour la prochaine ouverture."]],
+ eh:"Trois gestes, et le ciel s'explique.",ep:"Aucun compte, aucune clé d'API. Si la localisation est refusée, l'app démarre sur Paris.",
+ s1h:"Ouvrez l'app",s1p:"Elle utilise votre position, ou celle que vous avez choisie sur la carte.",s2h:"Voyez ce qui passe",s2p:"L'avion le plus proche sur le tableau, les autres dans la liste, les satellites sur la carte.",s3h:"Touchez un avion",s3p:"Il passe sur le tableau, avec sa compagnie, son trajet et son type d'avion.",
+ shot1:"L'avion le plus proche en montée, Paris-Orly vers Nice",shot2:"Un avion choisi dans la liste, Dublin vers Rome-Ciampino",
+ dh:"Des données ouvertes, sans abonnement.",dp:"Fly Scanner n'utilise que des sources gratuites, sans clé d'API.",role:"Rôle",
+ src:[["adsb.lol","Positions ADS-B des avions en direct, et suivi du vol"],["OpenSky Network","Positions des avions, en secours"],["adsbdb","Compagnie, aéroports de départ et d'arrivée, photo de l'appareil"],["CelesTrak","Orbites (TLE) des satellites actifs"],["OpenStreetMap","Fond de carte, via osmdroid"]],
+ xh:"Bientôt sur Google Play.",xp:"L'application est en phase de test avant sa sortie sur Android.",soon:"Bientôt sur Google Play",back:"Revoir l'app",
+ f1:"Fly Scanner, une app BortoSoft.",f2:"Données : adsb.lol (ODbL), OpenSky Network, adsbdb, CelesTrak. Cartes © contributeurs OpenStreetMap.",
+ boardAria:"Tableau de l'app Fly Scanner qui fait défiler des vols d'exemple au-dessus de chez vous"},
+de:{n1:"Live",n2:"Flugzeuge",n3:"Satelliten",n4:"So funktioniert's",
+ pill:"Eine BortoSoft-App, ohne API-Schlüssel und Konto",appSub:"Android 8.0 und höher · EN, ES, FR",
+ h1:"Was fliegt gerade über Ihr Zuhause?",
+ lead:"Fly Scanner zeigt live die Flugzeuge und Satelliten im Umkreis von 30"+S+"km, auf einer Fallblatt-Anzeige wie am Flughafen, die sich von selbst aktualisiert.",
+ cta1:"App entdecken",cta2:"Zum Repository",capt:"Bildschirm der App, mit Beispielflügen.",
+ sky:"Der Himmel über ",away:"entfernt",phase:["im Steigflug","im Reiseflug","im Sinkflug"],
+ facts:[["30"+S+"km","Umkreis um Ihren Standort"],["10"+S+"s","zwischen zwei Aktualisierungen"],["Flugzeuge + Satelliten","darunter die ISS und Starlink"],["0 API-Schlüssel","kostenlose Datenquellen"]],
+ rh:"Das nächste kommt auf die Tafel.",rp:"Flugzeuge durchqueren den 30-km-Kreis um Sie. Sobald ein anderes am nächsten ist, wechselt die Tafel zu ihm.",
+ k1:"Flugzeuge im Umkreis",k2:"Das nächste, auf der Tafel",k3:"Bahn eines Satelliten",k4:"Illustration mit erfundenen Flügen.",you:"Sie",onPoster:"AUF DER TAFEL",
+ radarAria:"30-km-Radar: Flugzeuge durchqueren den Kreis, das nächste ist hervorgehoben, die Raumstation zieht gestrichelt vorbei",
+ ah:"Das nächste Flugzeug, groß angezeigt.",ap:"Die Tafel springt bei jeder Aktualisierung von selbst zum nächsten Flugzeug. Ein aus der Liste gewähltes Flugzeug bleibt 2 Minuten angezeigt.",
+ pf:[["Flug, Typ und Strecke","Airline, Flugnummer, Flugzeugtyp und Strecke von Abflug bis Ziel, in großen Fallblättern."],["Höhe, Geschwindigkeit, Phase","Steig-, Sink- oder Reiseflug, mit Kurs auf einem Kompass und dem Kennzeichen."],["Alle Flugzeuge im Umkreis von 30"+S+"km","Unter der Tafel aufgelistet: eines antippen, um es hervorzuheben."],["Detailkarte","Airline, Abflug- und Zielflughafen und das Foto der Maschine, wenn es eines gibt."],["Flugverfolgung mit einem Tipp","Das kleine Flugzeug öffnet die Flugverfolgung auf adsb.lol."],["Gemacht, um an zu bleiben","Der Bildschirm bleibt an, solange die App offen ist. Im Querformat passen Tafel und Liste auf einen Bildschirm."]],
+ sh:"Auch Satelliten, direkt auf dem Handy berechnet.",sp:"Die Bahnen der aktiven Satelliten werden heruntergeladen und mit dem SGP4-Modell auf dem Gerät berechnet. Sie bleiben 6 Stunden im Cache.",
+ sf:[["Jetzt über Ihnen","Satelliten, deren Bodenspur weniger als 30"+S+"km entfernt verläuft, mit ihrer Spur auf der Karte."],["Nächste Überflüge","Die Satelliten der nächsten 30 Minuten."],["OpenStreetMap-Karte","Der 30-km-Kreis, Flugzeuge und Satelliten auf einer Karte."],["Ihr Standort oder ein anderer","GPS des Handys, oder tippen Sie auf die Karte, um einen Ort zu wählen. Er bleibt fürs nächste Mal gespeichert."]],
+ eh:"Drei Handgriffe, und der Himmel erklärt sich.",ep:"Kein Konto, kein API-Schlüssel. Wird der Standort verweigert, startet die App in Paris.",
+ s1h:"App öffnen",s1p:"Sie nutzt Ihren Standort oder den Ort, den Sie auf der Karte gewählt haben.",s2h:"Sehen, was vorbeifliegt",s2p:"Das nächste Flugzeug auf der Tafel, die anderen in der Liste, die Satelliten auf der Karte.",s3h:"Ein Flugzeug antippen",s3p:"Es kommt auf die Tafel, mit Airline, Strecke und Flugzeugtyp.",
+ shot1:"Das nächste Flugzeug im Steigflug, Paris-Orly nach Nizza",shot2:"Ein aus der Liste gewähltes Flugzeug, Dublin nach Rom-Ciampino",
+ dh:"Offene Daten, ohne Abo.",dp:"Fly Scanner nutzt nur kostenlose Quellen, ohne API-Schlüssel.",role:"Aufgabe",
+ src:[["adsb.lol","Live-ADS-B-Positionen der Flugzeuge und Flugverfolgung"],["OpenSky Network","Flugzeugpositionen als Reserve"],["adsbdb","Airline, Abflug- und Zielflughafen, Foto der Maschine"],["CelesTrak","Bahndaten (TLE) der aktiven Satelliten"],["OpenStreetMap","Kartenhintergrund, über osmdroid"]],
+ xh:"Bald bei Google Play.",xp:"Die App befindet sich vor dem Start auf Android in der Testphase.",soon:"Bald bei Google Play",back:"Zur App",
+ f1:"Fly Scanner, eine BortoSoft-App.",f2:"Daten: adsb.lol (ODbL), OpenSky Network, adsbdb, CelesTrak. Karten © OpenStreetMap-Mitwirkende.",
+ boardAria:"Tafel der Fly-Scanner-App mit wechselnden Beispielflügen über Ihrem Zuhause"},
+en:{n1:"Live",n2:"Planes",n3:"Satellites",n4:"How it works",
+ pill:"A BortoSoft app, no API key, no account",appSub:"Android 8.0 and up · EN, ES, FR",
+ h1:"What's flying above your home?",
+ lead:"Fly Scanner shows the planes and satellites passing within 30"+S+"km, live, on an airport-style split-flap board that updates itself.",
+ cta1:"Discover the app",cta2:"See the repository",capt:"App screen, with example flights.",
+ sky:"The sky above ",away:"away",phase:["climbing","level","descending"],
+ facts:[["30"+S+"km","radius around your position"],["10"+S+"s","between two refreshes"],["Planes + satellites","including the ISS and Starlink"],["0 API keys","free data sources"]],
+ rh:"The closest one takes the board.",rp:"Planes cross the 30"+S+"km circle around you. As soon as another one is closest, the board switches to it.",
+ k1:"Planes within range",k2:"Closest, on the board",k3:"Satellite track",k4:"Illustration with made-up flights.",you:"You",onPoster:"ON THE BOARD",
+ radarAria:"30 km radar: planes cross the circle, the closest is highlighted, the space station passes as a dashed line",
+ ah:"The closest plane, up on the board.",ap:"The board switches to the closest plane on every refresh. A plane picked from the list stays up for 2 minutes.",
+ pf:[["Flight, type and route","Airline, flight number, aircraft type and route from departure to arrival, in big flaps."],["Altitude, speed and phase","Climbing, descending or level, with heading on a compass and the registration."],["Every plane within 30"+S+"km","Listed under the board: tap one to bring it forward."],["Detail card","Airline, departure and arrival airports, and the aircraft photo when there is one."],["Follow the flight in one tap","The little plane opens flight tracking on adsb.lol."],["Made to stay on","The screen stays on while the app is open. In landscape, board and list fit on one screen."]],
+ sh:"Satellites too, computed on your phone.",sp:"Orbits of active satellites are downloaded and computed on the device with the SGP4 model. They are cached for 6 hours.",
+ sf:[["Above you now","Satellites whose ground track passes within 30"+S+"km, with their track on the map."],["Upcoming passes","The ones coming over in the next 30 minutes."],["OpenStreetMap map","The 30"+S+"km circle, planes and satellites on one map."],["Your position or another","Phone GPS, or tap the map to pick a place. It is kept for next time."]],
+ eh:"Three taps, and the sky makes sense.",ep:"No account, no API key. If location is refused, the app starts on Paris.",
+ s1h:"Open the app",s1p:"It uses your position, or the one you picked on the map.",s2h:"See what's passing",s2p:"The closest plane on the board, the others in the list, satellites on the map.",s3h:"Tap a plane",s3p:"It goes up on the board, with its airline, route and aircraft type.",
+ shot1:"The closest plane climbing, Paris-Orly to Nice",shot2:"A plane picked from the list, Dublin to Rome-Ciampino",
+ dh:"Open data, no subscription.",dp:"Fly Scanner only uses free sources, with no API key.",role:"Role",
+ src:[["adsb.lol","Live ADS-B aircraft positions, and flight tracking"],["OpenSky Network","Aircraft positions, as a fallback"],["adsbdb","Airline, departure and arrival airports, aircraft photo"],["CelesTrak","Orbits (TLE) of active satellites"],["OpenStreetMap","Map background, via osmdroid"]],
+ xh:"Coming soon to Google Play.",xp:"The app is in testing ahead of its Android release.",soon:"Coming soon to Google Play",back:"Back to the app",
+ f1:"Fly Scanner, a BortoSoft app.",f2:"Data: adsb.lol (ODbL), OpenSky Network, adsbdb, CelesTrak. Maps © OpenStreetMap contributors.",
+ boardAria:"Fly Scanner app board cycling through example flights above your home"}};
+
+/* vols d'exemple du tableau */
+const FL=[
+ {city:{fr:"Paris",de:"Paris",en:"Paris"},from:"ORY",to:"NCE",meta:"Air France · AFR7514 · Airbus A320neo · F-HEPA",alt:3450,spd:520,dist:4.2,ph:0,hd:118,img:1,t:"16:33"},
+ {city:{fr:"Paris",de:"Paris",en:"Paris"},from:"DUB",to:"CIA",meta:"Ryanair · RYR4LK · Boeing 737-8AS · EI-DCL",alt:10970,spd:840,dist:12.8,ph:1,hd:160,img:2,t:"16:34"},
+ {city:{fr:"Zurich",de:"Zürich",en:"Zurich"},from:"ZRH",to:"IST",meta:"Example Air · EXA1520 · Airbus A321neo · HB-EXA",alt:11280,spd:906,dist:9.4,ph:1,hd:105,img:1,t:"10:20"},
+ {city:{fr:"Genève",de:"Genf",en:"Geneva"},from:"GVA",to:"LHR",meta:"Example Air · EXA204 · Airbus A220-300 · HB-EXB",alt:2130,spd:410,dist:6.1,ph:2,hd:300,img:2,t:"18:05"}
+];
+const $=id=>document.getElementById(id);
+let L='fr',D=T.fr,cur=0,timer=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=(v,d)=>v.toLocaleString(L==='en'?'en-GB':L==='de'?'de-DE':'fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false}).replace(/[\s'’  ]/g,'');
+const POOL='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function setFlap(el,txt){
+ const old=el.children;
+ if(old.length!==txt.length){el.innerHTML=[...txt].map(()=>'<i></i>').join('')}
+ [...el.children].forEach((t,i)=>{
+  const c=txt[i];
+  if(reduce||!/[A-Z0-9]/.test(c)||t.textContent===c){t.textContent=c;return}
+  let n=5+i*2+Math.floor(Math.random()*4);
+  const tick=()=>{t.classList.remove('f');void t.offsetWidth;t.classList.add('f');t.textContent=n-->0?POOL[Math.floor(Math.random()*POOL.length)]:c;if(n>=0)setTimeout(tick,60)};tick();
+ });
+}
+function show(i,instant){
+ cur=(i+FL.length)%FL.length;const f=FL[cur];
+ $('bTitle').textContent=D.sky+f.city[L];$('bTime').textContent=f.t;
+ setFlap($('fFrom'),f.from);setFlap($('fTo'),f.to);
+ setFlap($('fAlt'),fmt(f.alt,0)+'M');setFlap($('fSpd'),fmt(f.spd,0)+'KM/H');setFlap($('fDist'),fmt(f.dist,1)+'KM');
+ $('bPhase').textContent=D.phase[f.ph];$('bAway').textContent=D.away;$('bMeta').textContent=f.meta;
+ $('needle').style.transform=`rotate(${f.hd}deg)`;
+ const st=$('stage'),old=st.querySelector('img:not(.out)');
+ if(instant||reduce){old.src='../assets/fs-mix-plane'+f.img+'.webp'}
+ else{const nw=new Image();nw.src='../assets/fs-mix-plane'+f.img+'.webp';nw.alt='';nw.width=957;nw.height=288;nw.className='pre';st.appendChild(nw);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{nw.className='';old.className='out';setTimeout(()=>old.remove(),950)}))}
+ document.querySelectorAll('#dots button').forEach((b,k)=>b.setAttribute('aria-current',k===cur));
+}
+function loop(){clearInterval(timer);if(!reduce)timer=setInterval(()=>show(cur+1),6500)}
+$('dots').innerHTML=FL.map((f,k)=>`<button type="button" aria-label="${f.from} → ${f.to}"></button>`).join('');
+document.querySelectorAll('#dots button').forEach((b,k)=>b.addEventListener('click',()=>{show(k);loop()}));
+
+const ic={send:'<path d="M4 6l24 10L4 26l5-10z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M9 16h19" stroke="currentColor" stroke-width="3"/>',
+ alt:'<circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 22l5-13 5 13M13 18h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>',
+ list:'<path d="M6 9h20M6 16h20M6 23h20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+ img:'<rect x="4" y="6" width="24" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="11" cy="13" r="2.6" fill="currentColor"/><path d="M6 24l8-8 5 5 3-3 5 5" fill="none" stroke="currentColor" stroke-width="2.6"/>',
+ ext:'<path d="M14 6H7a2 2 0 0 0-2 2v17a2 2 0 0 0 2 2h17a2 2 0 0 0 2-2v-7M18 5h9v9M27 5L14 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ scr:'<rect x="4" y="9" width="24" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>',
+ sat:'<path d="M8 24l16-16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M5 22c3 0 5 2 5 5" fill="none" stroke="currentColor" stroke-width="2.6"/>',
+ clock:'<circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 9v7l5 3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+ map:'<path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3zM12 5v19M20 8v19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>',
+ pin:'<path d="M16 28s9-8 9-15a9 9 0 0 0-18 0c0 7 9 15 9 15z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="2.6"/>'};
+const PF=[["send","#b3570f","#e98a1c"],["alt","#2343a8","#3b74e6"],["list","#3a3d48","#2a2d36"],["img","#0e6b4c","#13a46d"],["ext","#5b33b8","#8b5fe0"],["scr","#5d5d63","#8c8c92"]];
+const SF=[["sat","#2a55b8","#4a86e0"],["clock","#5b33b8","#8b5fe0"],["map","#0e6b4c","#13a46d"],["pin","#a8461a","#e9802e"]];
+const okSvg='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const feat=(m,t)=>`<div class="card feat"><span class="tile" style="--a:${m[1]};--b:${m[2]}"><svg viewBox="0 0 32 32" aria-hidden="true">${ic[m[0]]}</svg></span><div><h3>${t[0]}</h3><p>${t[1]}</p></div><span class="ok">${okSvg}</span></div>`;
+
+function render(lang){
+ L=T[lang]?lang:'fr';D=T[L];document.documentElement.lang=L;
+ document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=D[e.dataset.t]});
+ document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+ $('tv').setAttribute('aria-label',D.boardAria);$('cv').setAttribute('aria-label',D.radarAria);
+ const sl=L==='fr'?'fr':'en';$('shot1').src='../assets/fs-mix-'+sl+'-1-climb.webp';$('shot2').src='../assets/fs-mix-'+sl+'-2-cruise.webp';$('shot1').alt=D.shot1;$('shot2').alt=D.shot2;
+ $('facts').innerHTML=D.facts.map(f=>`<div class="card"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+ $('planeFeats').innerHTML=D.pf.map((t,k)=>feat(PF[k],t)).join('');
+ $('satFeats').innerHTML=D.sf.map((t,k)=>feat(SF[k],t)).join('');
+ $('src').innerHTML=D.src.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ show(cur,true);draw();
+}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{try{localStorage.setItem('fs-lang',b.dataset.l);localStorage.setItem('bortosoft-lang',b.dataset.l)}catch(e){}if(b.dataset.l!==L)location.href='../'+b.dataset.l+'/fly-scanner.html';else render(L)}));
+
+/* radar animé */
+const s=$('cv');
+const planes=[{a:200,b:18,v:.9},{a:110,b:290,v:1.6},{a:20,b:200,v:1.2},{a:315,b:150,v:1.0},{a:250,b:60,v:1.4},{a:160,b:340,v:1.1}];
+planes.forEach((p,i)=>p.t=(i*0.19)%1);
+const RF=[["AFR7514","Paris","Nice","A320neo",3450],["RYR4LK","Dublin","Roma","B738",10970],["DLH1031","Frankfurt","Paris","A320",7620],["EZY23MP","Paris","Genève","A20N",2130],["VLG8012","Barcelona","Paris","A321",9140],["BAW334","London","Paris","A319",4880]];
+const plane='<path d="M0-11l2.4 6.5 9 4.5v3l-9-2 .6 6 3 2.4V12L0 10.6-6 12V9.4l3-2.4.6-6-9 2v-3l9-4.5z"/>';
+let G={};
+function draw(){
+ const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ const narrow=W<560,cx=narrow?W/2:W*.36,cy=H/2,R=Math.min(H*.42,narrow?W*.42:W*.3);G={cx,cy,R,narrow};
+ let g='';
+ for(let x=24;x<W;x+=48)g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#262629"/>`;
+ for(let y=24;y<H;y+=48)g+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#262629"/>`;
+ g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#141416" stroke="#f5f5f7" stroke-width="2.5"/>`;
+ [1/3,2/3].forEach(k=>g+=`<circle cx="${cx}" cy="${cy}" r="${R*k}" fill="none" stroke="#333336" stroke-width="1.5"/>`);
+ g+=`<path d="M${cx-R*1.35},${cy+R*.85} Q${cx},${cy-R*.2} ${cx+R*1.4},${cy-R*.95}" fill="none" stroke="#8fb0ff" stroke-width="2.5" stroke-dasharray="8 7"/>`;
+ g+=`<g id="sweep"><path d="M${cx},${cy} L${cx+R},${cy} A${R},${R} 0 0 0 ${cx+R*Math.cos(-.5)},${cy+R*Math.sin(-.5)}z" fill="#e5243b" opacity=".13"/></g>`;
+ if(!narrow)[10,20,30].forEach((k,i)=>g+=`<text x="${cx+R*(i+1)/3+4}" y="${cy-6}" fill="#a1a1a6">${k} km</text>`);
+ g+=`<text x="${cx+(narrow?-R+4:R*.62)}" y="${cy-R*.62}" fill="#8fb0ff">ISS</text>`;
+ g+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#e5243b"/><circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="#e5243b" stroke-width="2"/><text x="${cx-20}" y="${cy+34}" text-anchor="end" fill="#f5f5f7">${D.you}</text>`;
+ g+=planes.map((p,i)=>`<g id="p${i}"><g>${plane}</g><text class="cs" x="14" y="-10"></text></g>`).join('');
+ if(!narrow){const x=W*.72,w=Math.min(280,W-x-28);g+=`<g transform="translate(${x} ${cy-84})"><rect width="${w}" height="168" rx="16" fill="#fbfaf7"/><text x="18" y="32" class="cs" fill="#6b6b6b" style="stroke:none">${D.onPoster}</text><text x="18" y="68" fill="#1c1c1c" style="font-size:22px;font-weight:800;stroke:none" id="cd1"></text><text x="18" y="98" class="cs" fill="#1c1c1c" style="stroke:none" id="cd2"></text><text x="18" y="122" class="cs" fill="#6b6b6b" style="stroke:none" id="cd3"></text><rect x="18" y="140" width="40" height="4" rx="2" fill="#e5243b"/></g>`}
+ s.innerHTML=g;if(reduce)step(0);
+}
+const pos=p=>{const{cx,cy,R}=G,A=p.a*Math.PI/180,B=p.b*Math.PI/180,r=R*1.25,x1=cx+r*Math.cos(A),y1=cy+r*Math.sin(A),x2=cx+r*Math.cos(B),y2=cy+r*Math.sin(B);return[x1+(x2-x1)*p.t,y1+(y2-y1)*p.t,Math.atan2(y2-y1,x2-x1)*180/Math.PI+90]};
+let last=0,ang=0;
+function step(ts){
+ if(!G.R){if(!reduce)requestAnimationFrame(step);return}
+ const dt=last?Math.min(50,ts-last):0;last=ts;
+ if(!reduce){ang+=dt*.0006;planes.forEach(p=>{p.t+=dt*p.v/90000;if(p.t>1)p.t-=1})}
+ let best=-1,bd=1e9;
+ const P=planes.map((p,i)=>{const q=pos(p),d=Math.hypot(q[0]-G.cx,q[1]-G.cy);if(d<G.R&&d<bd){bd=d;best=i}return q});
+ P.forEach((q,i)=>{const el=$('p'+i);if(!el)return;const inside=Math.hypot(q[0]-G.cx,q[1]-G.cy)<G.R;el.setAttribute('transform',`translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})`);const ic=el.firstChild;ic.setAttribute('transform',`rotate(${q[2].toFixed(1)}) scale(${i===best?1.5:1.1})`);ic.setAttribute('fill',i===best?'#e5243b':'#f5f5f7');ic.setAttribute('opacity',inside?1:.22);const t=el.lastChild;t.textContent=inside&&(!G.narrow||i===best)?RF[i][0]:'';t.setAttribute('fill',i===best?'#ff6b7d':'#a1a1a6')});
+ const sw=$('sweep');if(sw)sw.setAttribute('transform',`rotate(${(ang*57.3)%360} ${G.cx} ${G.cy})`);
+ if(best>=0&&$('cd1')){const f=RF[best];$('cd1').textContent=f[1]+' → '+f[2];$('cd2').textContent=f[0]+' · '+fmt(bd/G.R*30,1)+' km';$('cd3').textContent=f[3]+' · '+fmt(f[4],0)+' m'}
+ if(!reduce)requestAnimationFrame(step);
+}
+const ro=new ResizeObserver(()=>{last=0;draw()});ro.observe(s);
+if(!reduce)requestAnimationFrame(step);
+
+let start=document.documentElement.dataset.lang||'';
+if(!T[start]){try{start=localStorage.getItem('fs-lang')||''}catch(e){start=''}}
+if(!T[start]){const n=(navigator.language||'fr').slice(0,2);start=T[n]?n:'fr'}
+render(start);loop();
+}
+</script>
+</body>
+</html>
